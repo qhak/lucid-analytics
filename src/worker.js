@@ -571,7 +571,7 @@ async function handleEvent(request, env) {
   const country = isPageview && /^[A-Z]{2}$/.test(cf.country || '') ? cf.country : null;
   const values = new Map();
   const add = (recordMetric, dimension, value) => {
-    if (value == null || value === '') return;
+    if (value == null || (value === '' && dimension !== 'all')) return;
     values.set([recordMetric, dimension, String(value)].join('\u0000'), [recordMetric, dimension, String(value)]);
   };
 

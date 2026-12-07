@@ -8,6 +8,8 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const configFile = "wrangler.self-host.json";
 const configPath = new URL(`../${configFile}`, import.meta.url);
 const wranglerPath = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url));
+const requiredScopes = ["account:read", "workers:write", "d1:write"];
+const loginScopes = [...requiredScopes, "user:read", "workers_scripts:write"];
 
 function wrangler(args, { capture = false, useConfig = true, input } = {}) {
   const command = useConfig ? [...args, "--config", configFile] : args;
@@ -55,9 +57,17 @@ async function loadConfig() {
   const identity = wrangler(["whoami", "--json"], options);
   if (identity.status !== 0) {
     console.log("Sign in to Cloudflare in your browser.");
-    run(["login"], { useConfig: false });
+    run(["login", "--scopes", ...loginScopes], { useConfig: false });
   }
-  const { accounts } = JSON.parse(identity.status === 0 ? identity.stdout : run(["whoami", "--json"], options));
+  const { accounts, authType, tokenPermissions } = JSON.parse(
+    identity.status === 0 ? identity.stdout : run(["whoami", "--json"], options),
+  );
+  if (authType === "OAuth Token" && Array.isArray(tokenPermissions)) {
+    const missing = requiredScopes.filter((scope) => !tokenPermissions.includes(scope));
+    if (missing.length) {
+      throw new Error(`Your Wrangler login is missing ${missing.join(", ")}. Run \`npx wrangler login --scopes ${loginScopes.join(" ")}\` to authorize Lucid.`);
+    }
+  }
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 
   if (existsSync(configPath)) {

@@ -34,6 +34,15 @@ npx wrangler secret put DASH_PASSWORD --config wrangler.self-host.json
 
 If a site has no page views, confirm its domain is in the dashboard, its tracker URL uses your Worker’s hostname, and your site’s content security policy allows that hostname in `script-src` and `connect-src`.
 
+If setup reports missing Cloudflare permissions, refresh your Wrangler login and rerun setup:
+
+```bash
+npx wrangler login --scopes account:read workers:write d1:write user:read workers_scripts:write
+npm run setup
+```
+
+Lucid groups page paths outside its fixed allowlist under `/other`. To show specific routes in the dashboard, add their public paths to `ALLOWED_PAGE_PATHS` in `src/worker.js` and rerun setup. Only add paths that contain no personal or sensitive information.
+
 ## What it does
 
 Lucid collects page views and custom events through a lightweight script, then shows the results in a password-protected dashboard. It runs on Cloudflare Workers with Cloudflare D1 as its database.
@@ -83,6 +92,7 @@ and do not need a Cloudflare account or deployed database.
 Run the checks from the repository root:
 
 ```bash
+node scripts/test-aggregate-ingestion.mjs
 node scripts/test-automation.mjs
 node scripts/test-replays.mjs
 ```
