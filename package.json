@@ -1,0 +1,14 @@
+{
+  "name": "lucid-analytics",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.1"
+  }
+}

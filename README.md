@@ -1,8 +1,47 @@
 # Lucid Analytics
 
-Lucid is a small, self-hosted web analytics dashboard I built for my own sites. I wanted a useful view of traffic without paying for a hosted analytics product or adding cookie-based visitor tracking to my sites.
+Lucid is a self-hosted web analytics dashboard for page views, custom events, and session replays. Your dashboard and analytics data live in your own Cloudflare account.
 
-This repository is a personal software project and a record of how I approached that problem. It is not a hosted service or a commercial product.
+## Self-host on Cloudflare
+
+You’ll need Git, Node.js 22.13 or later, and a Cloudflare account with [R2 enabled](https://developers.cloudflare.com/r2/get-started/). Cloudflare may ask you to set up R2 billing. Workers, D1, and R2 usage can incur charges beyond their included allowances.
+
+Open a terminal and run:
+
+```bash
+git clone https://github.com/qhak/lucid-analytics.git
+cd lucid-analytics
+npm ci
+npm run setup
+```
+
+`npm run setup` opens Cloudflare sign-in if needed and asks you to pick an account if you have several. It deploys a Worker, creates its D1 database and R2 bucket, and generates a dashboard password. If Cloudflare asks you to register a `workers.dev` subdomain, follow Wrangler’s prompt.
+
+1. Save the dashboard password printed at the end of setup. Open the `workers.dev` URL and sign in with any username and that password.
+2. Click **Add website** and enter your domain, such as `example.com`.
+3. Copy the generated tracking snippet into your site’s `<head>`. The tracker collects page views and records session replays. Review [what gets recorded](#privacy-choices-and-trade-offs) before installing it on a live site.
+4. Open the tracked site in your browser, then refresh the dashboard and check for the page view.
+
+### Resume setup or reset your password
+
+Keep `wrangler.self-host.json` in your clone. It records which Cloudflare account and resources belong to your instance and is ignored by Git. If setup stops partway through, fix the reported error and run `npm run setup` again in the same clone. A fresh clone sets up a separate instance.
+
+To change a dashboard password, run:
+
+```bash
+npx wrangler secret put DASH_PASSWORD --config wrangler.self-host.json
+```
+
+If a site has no page views, confirm its domain is in the dashboard, its tracker URL uses your Worker’s hostname, and your site’s content security policy allows that hostname in `script-src` and `connect-src`.
+
+If setup reports missing Cloudflare permissions, refresh your Wrangler login and rerun setup:
+
+```bash
+npx wrangler login --scopes account:read workers:write d1:write user:read workers_scripts:write
+npm run setup
+```
+
+Lucid groups page paths outside its fixed allowlist under `/other`. To show specific routes in the dashboard, add their public paths to `ALLOWED_PAGE_PATHS` in `src/worker.js` and rerun setup. Only add paths that contain no personal or sensitive information.
 
 ## What it does
 
@@ -20,7 +59,7 @@ The feature set grew from questions I wanted to answer about my own sites. The p
 
 ## Privacy choices and trade-offs
 
-**Session replay records individual visits.** Unlike the daily counters below, the tracker also records each visit with rrweb (page structure, clicks, scrolls, mouse movement) under a random per-tab session ID, plus the visit's country and browser/OS/device. Form input values are always masked. Recordings are kept for 30 days and then deleted by a daily cron. Any site using this tracker should say so in its privacy notice; review whether consent is required where the site operates. The tracker stops recording when the site's `listvintAnalyticsConsent()` hook returns false or `listvintStopLucid()` is called.
+**Session replay records individual visits.** The tracker uses rrweb to capture page structure, clicks, scrolls, and mouse movement under a random per-tab session ID, along with the visit's country, browser, OS, and device. Form input values are masked. A daily Cloudflare job deletes recordings older than 30 days. Explain session replay in your site’s privacy notice and review consent requirements before enabling the tracker. To gate collection on consent, have your consent manager load the snippet after consent is granted. Call `window.listvintStopLucid()` if the visitor withdraws consent.
 
 To keep part of a page out of recordings, add `data-lucid-mask` (text replaced with asterisks) or `data-lucid-block` (element not recorded at all) to it.
 
@@ -53,75 +92,25 @@ and do not need a Cloudflare account or deployed database.
 Run the checks from the repository root:
 
 ```bash
-node scripts/test-event-validation.mjs
+node scripts/test-aggregate-ingestion.mjs
 node scripts/test-automation.mjs
-node scripts/test-automation-api.mjs
 node scripts/test-replays.mjs
 ```
 
-The automation tests create temporary in-memory SQLite databases; they do not
-read or modify a deployed Lucid database.
+The automation tests create temporary in-memory SQLite databases. The older
+`test-event-validation.mjs` and `test-automation-api.mjs` scripts still contain
+assertions from before aggregate-only ingestion and currently fail on `main`.
 
-## Run your own instance
+## Track custom events
 
-Lucid is built around Cloudflare Workers and D1. To create a separate instance:
-
-1. Install Node.js and authenticate Wrangler with your Cloudflare account:
-
-   ```bash
-   npx wrangler login
-   ```
-
-2. Create a D1 database, then set your Cloudflare account ID and the database ID in `wrangler.toml`:
-
-   ```bash
-   npx wrangler d1 create lucid-analytics
-   ```
-
-3. Apply the schema to that database:
-
-   ```bash
-   npx wrangler d1 execute lucid-analytics --remote --file=./schema.sql
-   ```
-
-4. Create the R2 bucket that stores session recordings (bound as `REPLAYS` in `wrangler.toml`):
-
-   ```bash
-   npx wrangler r2 bucket create lucid-replays
-   ```
-
-5. Set the dashboard password as a Worker secret:
-
-   ```bash
-   npx wrangler secret put DASH_PASSWORD
-   ```
-
-6. Apply the migrations (including `010-session-replay.sql`), set `ALLOWED_SITES` in `wrangler.toml` to the site origins allowed to send events, then deploy:
-
-   ```bash
-   npx wrangler d1 migrations apply listvint-analytics --remote
-   npx wrangler deploy
-   ```
-
-The repository excludes deployment-specific analytics notes, historical corrections and raw traffic snapshots. The Workers and D1 free allowances have limits and can change. Check Cloudflare's current terms for your account; this project does not guarantee zero hosting costs.
-
-## Add the tracker
-
-Add the deployed Worker URL and your site domain to the page:
-
-```html
-<script defer data-domain="example.com"
-        src="https://your-worker.example.workers.dev/tracker.js"></script>
-```
-
-Custom events can be sent with `stats`:
+After installing the tracking snippet, send an allowed action with `stats`:
 
 ```js
 stats('/price_estimate_complete');
 stats('/sign_in_failed');
 ```
 
-For this Listvint deployment, accepted action names are explicitly allowlisted in `src/worker.js`. Add a fixed path there before calling it from the site; event properties are not accepted or stored.
+Add your own fixed action paths to the allowlist in `src/worker.js`, then run `npm run setup` again from the same clone to deploy the change. Lucid stores the daily count for each action.
 
 ## Repository map
 
@@ -135,8 +124,9 @@ For this Listvint deployment, accepted action names are explicitly allowlisted i
 | `public/` | Dashboard assets |
 | `schema.sql` | Schema for a fresh database |
 | `migrations/` | Incremental schema changes |
-| `wrangler.toml` | Worker and D1 configuration |
+| `scripts/setup.mjs` | Cloudflare self-hosting installer |
+| `wrangler.toml` | Original Listvint deployment configuration |
 
 ## Project status
 
-Lucid is an evolving personal project. It has useful reporting for the sites it was built around, but it is not a general-purpose analytics platform: it has no self-service onboarding, team accounts, public reports, or guarantee of compatibility with every deployment.
+Lucid is a personal project. Each instance uses one shared dashboard password and can track several sites.
