@@ -1,6 +1,7 @@
 .wrangler/
 node_modules/
 .dev.vars
+/wrangler.self-host.json
 plausible-import.sql
 .dash-password.txt
 .DS_Store
