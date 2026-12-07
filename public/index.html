@@ -31,6 +31,13 @@
     </div>
   </div>
   <div id="view"></div>
+  <footer class="author-credit" aria-label="Project credit">
+    <span>Made by Nikolai</span>
+    <a href="https://github.com/qhak">GitHub</a>
+    <a href="https://tokened.dev">Portfolio</a>
+    <button type="button" id="copy-author-discord" title="Copy Discord username">Discord · <span id="author-discord">nikolai1z</span></button>
+    <span class="author-credit-status" id="author-credit-status" role="status"></span>
+  </footer>
 </div>
 
 <div class="overlay" id="modal"></div>
@@ -1567,6 +1574,17 @@ document.addEventListener("keydown", (e) => {
 
 window.addEventListener("resize", () => {
   if (state.site && state.data) { renderChart(); drawMap(); }
+});
+
+$("copy-author-discord").addEventListener("click", async () => {
+  const username = $("author-discord").textContent;
+  const status = $("author-credit-status");
+  try {
+    await navigator.clipboard.writeText(username);
+    status.textContent = "Discord username copied.";
+  } catch {
+    status.textContent = "Copy this username manually: " + username;
+  }
 });
 
 route();

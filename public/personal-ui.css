@@ -130,3 +130,42 @@
 .tier-swatch {width:8px;height:8px;border-radius:2px;background:var(--tier-fill)}
 .tier-count {color:var(--mute)}
 .tier-legend strong {min-width:3.4em;text-align:right;font-weight:600}
+
+.author-credit {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  gap:0 16px;
+  margin-top:24px;
+  padding-top:8px;
+  border-top:1px solid var(--line);
+  color:var(--mute);
+  font-size:13px;
+}
+
+.author-credit a,
+.author-credit button {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  min-height:44px;
+  padding:0;
+  color:var(--ink-2, var(--ink));
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+
+.author-credit a:hover,
+.author-credit button:hover {
+  color:var(--accent);
+}
+
+.author-credit-status {
+  flex-basis:100%;
+  text-align:center;
+}
+
+.author-credit-status:empty {
+  height:0;
+}
