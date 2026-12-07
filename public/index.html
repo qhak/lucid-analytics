@@ -25,18 +25,25 @@
 <div class="wrap">
   <div class="topbar">
     <button class="brand" id="homebtn" aria-label="Lucid Analytics home"><img class="mark" src="/lucid-mark.svg" alt=""><span class="brand-name">Lucid Analytics</span></button>
+    <div class="author-credit author-credit--header" role="group" aria-label="Project credit">
+      <span>Made by Nikolai</span>
+      <a href="https://github.com/qhak" aria-label="GitHub" title="GitHub"><img src="/author-icons/github.svg" alt=""></a>
+      <a href="https://tokened.dev" aria-label="Portfolio" title="Portfolio"><img src="/author-icons/tokened.svg" alt=""></a>
+      <button type="button" data-copy-discord="nikolai1z" aria-label="Copy Discord username" title="Discord · nikolai1z"><img src="/author-icons/discord.svg" alt=""></button>
+      <span class="author-credit-status" role="status"></span>
+    </div>
     <div style="display:flex;gap:4px">
       <button class="theme-toggle" id="themebtn" type="button" aria-label="Switch theme"></button>
       <button class="navlink" id="excludedbtn">Excluded Places</button>
     </div>
   </div>
   <div id="view"></div>
-  <footer class="author-credit" aria-label="Project credit">
+  <footer class="author-credit author-credit--footer" aria-label="Project credit">
     <span>Made by Nikolai</span>
-    <a href="https://github.com/qhak">GitHub</a>
-    <a href="https://tokened.dev">Portfolio</a>
-    <button type="button" id="copy-author-discord" title="Copy Discord username">Discord · <span id="author-discord">nikolai1z</span></button>
-    <span class="author-credit-status" id="author-credit-status" role="status"></span>
+    <a href="https://github.com/qhak"><img src="/author-icons/github.svg" alt="">GitHub</a>
+    <a href="https://tokened.dev"><img src="/author-icons/tokened.svg" alt="">Portfolio</a>
+    <button type="button" data-copy-discord="nikolai1z" title="Copy Discord username"><img src="/author-icons/discord.svg" alt="">Discord · nikolai1z</button>
+    <span class="author-credit-status" role="status"></span>
   </footer>
 </div>
 
@@ -1576,15 +1583,22 @@ window.addEventListener("resize", () => {
   if (state.site && state.data) { renderChart(); drawMap(); }
 });
 
-$("copy-author-discord").addEventListener("click", async () => {
-  const username = $("author-discord").textContent;
-  const status = $("author-credit-status");
-  try {
-    await navigator.clipboard.writeText(username);
-    status.textContent = "Discord username copied.";
-  } catch {
-    status.textContent = "Copy this username manually: " + username;
-  }
+document.querySelectorAll(".author-credit").forEach((credit) => {
+  const button = credit.querySelector("[data-copy-discord]");
+  const status = credit.querySelector("[role=status]");
+  let feedbackTimer;
+
+  button.addEventListener("click", async () => {
+    const username = button.dataset.copyDiscord;
+    clearTimeout(feedbackTimer);
+    try {
+      await navigator.clipboard.writeText(username);
+      status.textContent = "Discord username copied.";
+    } catch {
+      status.textContent = "Copy this username manually: " + username;
+    }
+    feedbackTimer = setTimeout(() => { status.textContent = ""; }, 4000);
+  });
 });
 
 route();

@@ -132,40 +132,100 @@
 .tier-legend strong {min-width:3.4em;text-align:right;font-weight:600}
 
 .author-credit {
+  position:relative;
   display:flex;
   flex-wrap:wrap;
-  justify-content:center;
   align-items:center;
+  color:var(--mute);
+  font-size:13px;
+}
+
+.author-credit--header {
+  gap:0 2px;
+  margin-inline:16px auto;
+  padding-inline-start:14px;
+  border-inline-start:1px solid var(--line);
+}
+
+.author-credit--header > span:first-child {
+  padding-inline-end:4px;
+}
+
+.author-credit--footer {
+  justify-content:center;
   gap:0 16px;
   margin-top:24px;
   padding-top:8px;
   border-top:1px solid var(--line);
-  color:var(--mute);
-  font-size:13px;
 }
 
 .author-credit a,
 .author-credit button {
   display:inline-flex;
   align-items:center;
-  gap:4px;
+  justify-content:center;
+  gap:5px;
   min-height:44px;
   padding:0;
   color:var(--ink-2, var(--ink));
+}
+
+.author-credit--header a,
+.author-credit--header button {
+  width:44px;
+  border-radius:8px;
+}
+
+.author-credit--header a:hover,
+.author-credit--header button:hover {
+  background:var(--card-2);
+}
+
+.author-credit--footer a,
+.author-credit--footer button {
   text-decoration:underline;
   text-underline-offset:3px;
 }
 
-.author-credit a:hover,
-.author-credit button:hover {
+.author-credit--footer a:hover,
+.author-credit--footer button:hover {
   color:var(--accent);
 }
 
-.author-credit-status {
-  flex-basis:100%;
-  text-align:center;
+.author-credit img {
+  width:17px;
+  height:17px;
 }
 
-.author-credit-status:empty {
-  height:0;
+:root[data-theme="dark"] .author-credit img[src="/author-icons/github.svg"] {
+  filter:invert(1);
+}
+
+.author-credit-status:not(:empty) {
+  position:absolute;
+  top:100%;
+  left:0;
+  z-index:4;
+  width:max-content;
+  max-width:100%;
+  padding:5px 8px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:var(--card);
+  color:var(--ink);
+}
+
+@media (max-width:720px) {
+  .topbar {
+    flex-wrap:wrap;
+    padding-block:8px;
+  }
+
+  .author-credit--header {
+    order:1;
+    flex-basis:100%;
+    margin-inline:0;
+    padding-inline-start:0;
+    border-inline-start:0;
+  }
 }
