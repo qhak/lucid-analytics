@@ -1,0 +1,155 @@
+diff --git a/public/index.html b/public/index.html
+index efc1d82..a8c4933 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -24,8 +24,11 @@
+ <link rel="stylesheet" href="/vendor/rrweb-player.css">
+ <link rel="stylesheet" href="/visitors.css">
+ <link rel="stylesheet" href="/notifications.css">
++<link rel="stylesheet" href="/seasonal-snow.css">
++<script src="/seasonal-snow.js" defer></script>
+ </head>
+ <body>
++<div class="seasonal-snow" aria-hidden="true" hidden></div>
+ <div class="wrap">
+   <div class="topbar">
+     <button class="brand" id="homebtn" aria-label="Lucid Analytics home"><img class="mark" src="/lucid-mark.svg" alt=""><span class="brand-name">Lucid <span>Analytics</span></span></button>
+@@ -37,6 +40,11 @@
+       <span class="author-credit-status" role="status"></span>
+     </div>
+     <div class="dashboard-nav">
++      <button class="theme-toggle snow-toggle" id="snowbtn" type="button" aria-label="Snowfall" aria-pressed="false" title="Turn snowfall on" hidden>
++        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
++          <path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M3.57 10.6l4.1-1.1-1.1-4.1m10.86 13.2-1.1-4.1 4.1-1.1M6.57 18.6l1.1-4.1-4.1-1.1m16.86-2.8-4.1-1.1 1.1-4.1"/>
++        </svg>
++      </button>
+       <button class="theme-toggle" id="themebtn" type="button" aria-label="Switch theme"></button>
+       <button class="navlink" id="push-button" type="button">Notifications</button>
+       <button class="navlink" id="excludedbtn">Excluded Places</button>
+diff --git a/public/seasonal-snow.css b/public/seasonal-snow.css
+new file mode 100644
+index 0000000..d199dbd
+--- /dev/null
++++ b/public/seasonal-snow.css
+@@ -0,0 +1,59 @@
++:root[data-theme] .snow-toggle {
++  width: 38px;
++  min-height: 38px;
++  flex: 0 0 auto;
++  margin: 0;
++  padding: 0;
++  align-self: center;
++}
++
++.snow-toggle[hidden] {
++  display: none;
++}
++
++:root[data-theme] .snow-toggle[aria-pressed="true"] {
++  background: var(--accent-soft);
++  color: var(--accent-2);
++}
++
++.seasonal-snow {
++  --snow-color: #7896c4;
++  --snow-glow: rgba(131, 174, 230, .14);
++  position: fixed;
++  inset: 0 0 auto;
++  height: clamp(180px, 43vh, 360px);
++  overflow: hidden;
++  pointer-events: none;
++  z-index: 1;
++  background: radial-gradient(ellipse at 50% -20%, var(--snow-glow), transparent 66%);
++  mask-image: linear-gradient(#000 8%, #000b 40%, transparent 100%);
++}
++
++[data-theme="dark"] .seasonal-snow {
++  --snow-color: #e0edff;
++  --snow-glow: rgba(152, 181, 236, .09);
++}
++
++.seasonal-snow i {
++  position: absolute;
++  top: -8px;
++  left: var(--x);
++  width: var(--size);
++  height: var(--size);
++  border-radius: 50%;
++  background: var(--snow-color);
++  opacity: var(--opacity);
++  filter: blur(var(--blur));
++  animation: snow-fall var(--fall-time) linear var(--start) infinite;
++}
++
++@keyframes snow-fall {
++  0% { transform: translate3d(0, 0, 0); }
++  35% { transform: translate3d(var(--sway), clamp(68px, 16vh, 130px), 0); }
++  68% { transform: translate3d(var(--drift), clamp(132px, 31vh, 250px), 0); }
++  100% { transform: translate3d(calc(var(--drift) + var(--sway)), clamp(198px, 46vh, 375px), 0); }
++}
++
++@media (max-width: 600px) {
++  .seasonal-snow i:nth-child(n+19) { display: none; }
++}
+diff --git a/public/seasonal-snow.js b/public/seasonal-snow.js
+new file mode 100644
+index 0000000..8322d79
+--- /dev/null
++++ b/public/seasonal-snow.js
+@@ -0,0 +1,56 @@
++(() => {
++  const button = document.getElementById('snowbtn');
++  const snow = document.querySelector('.seasonal-snow');
++  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
++  const storageKey = 'lucid-snowfall';
++  let preference = null;
++
++  try { preference = localStorage.getItem(storageKey); } catch {}
++
++  function createSnow() {
++    const flakes = document.createDocumentFragment();
++    for (let index = 0; index < 42; index++) {
++      const flake = document.createElement('i');
++      const depth = Math.random();
++      const duration = 18 - 9 * depth + Math.random() * 3;
++      flake.style.setProperty('--x', `${-1 + Math.random() * 102}%`);
++      flake.style.setProperty('--size', `${1 + 3.8 * depth ** 2}px`);
++      flake.style.setProperty('--opacity', 0.28 + 0.4 * depth);
++      flake.style.setProperty('--blur', `${0.12 + depth ** 3 * 0.7}px`);
++      flake.style.setProperty('--fall-time', `${duration}s`);
++      flake.style.setProperty('--start', `${-Math.random() * duration}s`);
++      flake.style.setProperty('--sway', `${Math.random() * 20 - 10}px`);
++      flake.style.setProperty('--drift', `${Math.random() * 32 - 9}px`);
++      flakes.append(flake);
++    }
++    snow.append(flakes);
++  }
++
++  function renderSnow() {
++    const inSeason = new Date().getMonth() === 11;
++    const wantsSnow = preference === 'on' || (preference !== 'off' && !motion.matches);
++    const enabled = inSeason && wantsSnow;
++    button.hidden = !inSeason;
++    button.setAttribute('aria-pressed', String(enabled));
++    button.title = enabled ? 'Turn snowfall off' : 'Turn snowfall on';
++    snow.hidden = !enabled;
++
++    if (enabled && !snow.firstChild) createSnow();
++    if (!enabled) snow.replaceChildren();
++  }
++
++  button.addEventListener('click', () => {
++    preference = snow.hidden ? 'on' : 'off';
++    try { localStorage.setItem(storageKey, preference); } catch {}
++    renderSnow();
++  });
++
++  motion.addEventListener('change', renderSnow);
++  document.addEventListener('visibilitychange', renderSnow);
++  window.addEventListener('storage', event => {
++    if (event.key !== storageKey && event.key !== null) return;
++    preference = event.newValue;
++    renderSnow();
++  });
++  renderSnow();
++})();
